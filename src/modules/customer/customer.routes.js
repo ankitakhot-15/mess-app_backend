@@ -7,7 +7,9 @@ const ApiError = require('../../utils/ApiError');
 const { ok, created } = require('../../utils/response');
 const { userRepo, menuRepo, orderRepo } = require('../../repositories');
 const orderService = require('../../services/order.service');
-const { ROLES, USER_STATUS, ORDER_STATUS, PLAN_DAYS, PAYMENT_METHOD } = require('../../constants');
+const subscriptionService = require('../../services/subscription.service');
+const validation = require('./customer.validation');
+const { ROLES, USER_STATUS, ORDER_STATUS, PLAN_DAYS } = require('../../constants');
 const { toPublicUser, pick, planPrices } = require('../../utils/helpers');
 
 router.use(protect, authorize(ROLES.CUSTOMER));
@@ -43,18 +45,27 @@ router.get('/messes/:id', asyncHandler(async (req, res) => {
 }));
 
 // ---------- orders ----------
-const orderSchema = Joi.object({
-  mavshiId: Joi.string().required(),
-  plan: Joi.string().valid(...Object.keys(PLAN_DAYS)).required(), // DAY | WEEK | MONTH
-  items: Joi.array().items(Joi.object({ menuItemId: Joi.string().required(), quantity: Joi.number().integer().min(1).max(20).default(1) })).min(1).max(30).required(),
-  startDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).messages({ 'string.pattern.base': 'startDate must be YYYY-MM-DD' }),
-  delivery: Joi.object({ address: Joi.string().trim().min(5).max(250), pincode, areaName: Joi.string().trim().max(100), location }),
-  paymentMethod: Joi.string().valid(...Object.values(PAYMENT_METHOD)).default(PAYMENT_METHOD.ONLINE),
-  notes: Joi.string().trim().max(300).allow(''),
-});
+router.post('/orders/preview', validate(validation.order), asyncHandler(async (req, res) => ok(res, await orderService.preview(req.user, req.body), 'Order summary')));
+router.post('/orders', validate(validation.order), asyncHandler(async (req, res) => created(res, await orderService.create(req.user, req.body), 'Order created')));
+router.post('/subscriptions', validate(validation.order), asyncHandler(async (req, res) =>
+  created(res, await orderService.create(req.user, req.body), 'Subscription order created')));
 
-router.post('/orders/preview', validate(orderSchema), asyncHandler(async (req, res) => ok(res, await orderService.preview(req.user, req.body), 'Order summary')));
-router.post('/orders', validate(orderSchema), asyncHandler(async (req, res) => created(res, await orderService.create(req.user, req.body), 'Order created')));
+router.get('/subscriptions', asyncHandler(async (req, res) =>
+  ok(res, await subscriptionService.listForCustomer(req.user.id), 'Subscriptions')));
+router.get('/subscriptions/:id', asyncHandler(async (req, res) =>
+  ok(res, await subscriptionService.getForCustomer(req.user.id, req.params.id), 'Subscription')));
+router.post('/subscriptions/:id/renew', validate(validation.renewal), asyncHandler(async (req, res) =>
+  created(res, await orderService.renewSubscription(req.user, req.params.id, req.body), 'Renewal order created')));
+router.post('/subscriptions/:id/pause',
+  validate(Joi.object({
+    pauseStartDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required()
+      .messages({ 'string.pattern.base': 'pauseStartDate must be YYYY-MM-DD' }),
+  })),
+  asyncHandler(async (req, res) => created(
+    res,
+    await subscriptionService.pauseOneDay(req.user.id, req.params.id, req.body.pauseStartDate),
+    'Subscription pause scheduled',
+  )));
 
 router.get('/orders', validate(Joi.object({ status: Joi.string().valid(...Object.values(ORDER_STATUS)) }), 'query'),
   asyncHandler(async (req, res) => ok(res, await orderRepo.find({ customerId: req.user.id, ...(req.query.status ? { status: req.query.status } : {}) }))));

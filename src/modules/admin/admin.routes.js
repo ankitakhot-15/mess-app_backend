@@ -36,6 +36,10 @@ router.post('/notifications/send', validate(v.sendNotification), c.sendNotificat
 router.get('/notifications/sent', validate(v.listSent, 'query'), c.listSentNotifications);
 
 // Orders
+router.post('/subscriptions', validate(v.createSubscription), c.createSubscription);
+router.post('/subscriptions/:id/renew', validate(v.renewSubscription), c.renewSubscription);
+router.get('/subscriptions', validate(v.listSubscriptions, 'query'), c.listSubscriptions);
+router.get('/subscriptions/:id', c.getSubscription);
 router.get('/orders', validate(v.listOrders, 'query'), c.listOrders);
 router.get('/orders/:id', c.getOrder);
 router.patch('/orders/:id/accept', validate(v.acceptOrder), c.acceptOrder);

@@ -1,5 +1,12 @@
 const { Joi, mobile, pincode, password, pagination } = require('../../utils/validators');
-const { ROLES, USER_STATUS, ORDER_STATUS } = require('../../constants');
+const {
+  ROLES,
+  USER_STATUS,
+  ORDER_STATUS,
+  SUBSCRIPTION_STATUS,
+  PLAN_DAYS,
+} = require('../../constants');
+const customerValidation = require('../customer/customer.validation');
 
 exports.listUsers = Joi.object({
   role: Joi.string().valid(...Object.values(ROLES)),
@@ -64,3 +71,15 @@ exports.sendNotification = Joi.object({
   body: Joi.string().trim().min(2).max(300).required(),
 });
 exports.listSent = Joi.object({ ...pagination });
+exports.createSubscription = Joi.object({
+  customerId: Joi.string().required(),
+  order: customerValidation.order.required(),
+});
+exports.renewSubscription = customerValidation.renewal;
+exports.listSubscriptions = Joi.object({
+  status: Joi.string().valid(...Object.values(SUBSCRIPTION_STATUS)),
+  plan: Joi.string().valid(...Object.keys(PLAN_DAYS)),
+  pincode,
+  search: Joi.string().trim().max(50),
+  ...pagination,
+});

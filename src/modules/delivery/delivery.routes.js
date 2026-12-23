@@ -19,7 +19,9 @@ router.get('/orders', validate(Joi.object({ type: Joi.string().valid('active', '
 
 router.get('/orders/:id', asyncHandler(async (req, res) => ok(res, await orderService.getOrderFor(req.user, req.params.id))));
 router.patch('/orders/:id/pickup', asyncHandler(async (req, res) => ok(res, await orderService.pickup(req.user, req.params.id), 'Marked out for delivery')));
-router.patch('/orders/:id/deliver', asyncHandler(async (req, res) => ok(res, await orderService.deliver(req.user, req.params.id), 'Order delivered')));
+router.patch('/orders/:id/deliver',
+  validate(Joi.object({ pin: Joi.string().pattern(/^\d{6}$/).required() })),
+  asyncHandler(async (req, res) => ok(res, await orderService.deliver(req.user, req.params.id, req.body.pin), 'Order delivered')));
 
 // Heavy traffic etc. -> recalculates ETA and notifies the customer
 router.patch('/orders/:id/traffic',

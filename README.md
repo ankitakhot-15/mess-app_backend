@@ -14,9 +14,11 @@ Full API list with the purpose of every endpoint: **docs/API_DOCUMENTATION.md**
 ## Keys you must provide
 | Service | What is needed |
 |---|---|
-| Razorpay | `RAZORPAY_KEY_ID` (starts `rzp_test_`/`rzp_live_`) **and** `RAZORPAY_KEY_SECRET` (+ webhook secret for webhooks) |
-| Cloudinary | cloud name `onngxf4v` + `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` |
-| Firebase | service account JSON (Firestore + push). The `google-services.json` and web push (VAPID) key are for the **Android app**, not the server |
+| Razorpay | `RAZORPAY_KEY_ID` (starts `rzp_test_`/`rzp_live_`) **and** `RAZORPAY_KEY_SECRET` (+ webhook secret for webhooks); required when using payments |
+| Cloudinary | `CLOUDINARY_CLOUD_NAME` + `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET`; required when uploading images |
+| Firebase | `FIREBASE_PROJECT_ID` and credentials for the Admin SDK (service account JSON or Application Default Credentials); required for Firestore and push. The `google-services.json` and web push (VAPID) key are for the **Android app**, not the server |
+
+Razorpay and Cloudinary credentials are only needed for their respective features. The API can start without them, but those features return a configuration error until credentials are set.
 
 ## Structure
 ```

@@ -3,9 +3,7 @@ require('dotenv').config();
 const bool = (v, d = false) => (v === undefined ? d : String(v).toLowerCase() === 'true');
 
 const required = [
-  'JWT_SECRET', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET',
-  'CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET',
-  'FIREBASE_PROJECT_ID',
+  'JWT_SECRET', 'FIREBASE_PROJECT_ID',
 ];
 const missing = required.filter((k) => !process.env[k]);
 if (missing.length) {

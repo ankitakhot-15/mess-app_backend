@@ -10,6 +10,7 @@ const {
   broadcastRepo,
 } = require("../../repositories");
 const orderService = require("../../services/order.service");
+const subscriptionService = require("../../services/subscription.service");
 const settingsService = require("../../services/settings.service");
 const { notify, broadcast } = require("../../services/notification.service");
 const {
@@ -369,6 +370,28 @@ exports.listOrders = asyncHandler(async (req, res) => {
   const p = paginate(rows, page, limit);
   ok(res, p.rows, "Orders", 200, p.meta);
 });
+exports.createSubscription = asyncHandler(async (req, res) => {
+  const customer = await getUser(req.body.customerId, ROLES.CUSTOMER);
+  created(
+    res,
+    await orderService.create(customer, req.body.order),
+    "Subscription order created",
+  );
+});
+exports.listSubscriptions = asyncHandler(async (req, res) => {
+  const result = await subscriptionService.listForAdmin(req.query);
+  ok(res, result.rows, "Subscriptions", 200, result.meta);
+});
+exports.getSubscription = asyncHandler(async (req, res) =>
+  ok(res, await subscriptionService.getForAdmin(req.params.id), "Subscription"),
+);
+exports.renewSubscription = asyncHandler(async (req, res) =>
+  created(
+    res,
+    await orderService.adminRenewSubscription(req.params.id, req.body),
+    "Renewal order created",
+  ),
+);
 exports.getOrder = asyncHandler(async (req, res) =>
   ok(res, await orderService.getOrderFor(req.user, req.params.id)),
 );
